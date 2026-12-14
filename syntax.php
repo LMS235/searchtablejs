@@ -11,6 +11,7 @@
  */
 
 use dokuwiki\Extension\SyntaxPlugin;
+use dokuwiki\Parsing\Handler;
 
 class syntax_plugin_searchtablejs extends SyntaxPlugin
 {
@@ -68,7 +69,7 @@ class syntax_plugin_searchtablejs extends SyntaxPlugin
      *
      * @inheritdoc
      */
-    public function handle($match, $state, $pos, Doku_Handler $handler)
+    public function handle($match, $state, $pos, Handler $handler)
     {
         switch ($state) {
             case DOKU_LEXER_ENTER:
@@ -155,12 +156,11 @@ class syntax_plugin_searchtablejs extends SyntaxPlugin
     /**
      * Returns the name of the lexer mode of this component: plugin_<plugin>[_<component>]
      *
-     * Not built with getPluginComponent(), it causes a PHP warning on DokuWiki "Igor".
-     *
      * @return string
      */
     protected function getMode()
     {
-        return 'plugin_' . substr(static::class, strlen('syntax_plugin_'));
+        $component = $this->getPluginComponent();
+        return 'plugin_' . $this->getPluginName() . ($component === '' ? '' : '_' . $component);
     }
 }

@@ -12,8 +12,8 @@ the fork.
 
 ## Requirements
 
-- DokuWiki 2022-07-31 "Igor" or newer (PHP 7.4 or newer); tested with 2026-07-14 "Mort" and the
-  current development version
+- DokuWiki 2026-07-14 "Mort" or newer (PHP 8.2 or newer); installations on older DokuWiki
+  versions keep the former searchtablejs release
 - JavaScript in the browser
 
 ## Usage
@@ -130,6 +130,8 @@ Fixes and features from the issues of the original repository and the plugin pag
 
 Further changes:
 
+- Requires DokuWiki 2026-07-14 "Mort" or newer; installations on older DokuWiki versions keep
+  the former searchtablejs release
 - Valid HTML, the label "Filter:" is translatable (English, German) and hidden in print
 - No inline JavaScript in the page (works with a Content Security Policy without `unsafe-inline`)
 - Faster filtering of large tables: the text of the rows is read once, filtering starts after the
