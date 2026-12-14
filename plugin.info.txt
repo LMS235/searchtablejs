@@ -1,7 +1,7 @@
 base    searchtablejs
-author  Robert Henjes  
-email   robert.henjes@gmx.net
-date    2024-06-12
+author  Robert Henjes (fork by Florian Lamml)
+email   info@florian-lamml.de
+date    2026-12-14
 name    Searchtablejs Plugin
 desc    Use searchtablejs for quick filtering dokuwiki tables
-url     http://www.dokuwiki.org/plugin:searchtablejs
+url     https://github.com/LMS235/searchtablejs
