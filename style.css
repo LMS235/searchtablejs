@@ -1,14 +1,17 @@
+/* filter field above the table */
 div.dokuwiki input.searchtable {
-	background:url("images/inputshadow.png") repeat-x scroll center top #FFFFFF;
+    background: url("images/inputshadow.png") repeat-x scroll center top #FFFFFF;
+    border: 1px solid #8CACBB;
+    color: #000000;
+    display: inline;
+    font-size: 100%;
+    margin: 1px;
+    padding: 0.2em 0.3em;
+    vertical-align: middle;
 }
 
-div.dokuwiki input.searchtable {
-	background-color:#FFFFFF;
-	border:1px solid #8CACBB;
-	color:#000000;
-	display:inline;
-	font-size:100%;
-	margin:1px;
-	padding:0.2em 0.3em;
-	vertical-align:middle;
+/* number of found rows, only shown while filtering */
+div.dokuwiki span.searchtable_count {
+    margin-left: 0.5em;
+    font-size: 90%;
 }
