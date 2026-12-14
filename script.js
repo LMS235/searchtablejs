@@ -229,12 +229,13 @@ var searchtable = {
     },
 
     /**
-     * Option alltables: adds a filter field to every table of the page
+     * Option alltables: adds a filter field to every table in the page content
      *
-     * Not to tables in <searchtable> (they have one) or <nosearchtable>.
+     * Not to tables in <searchtable> (they have one) or <nosearchtable>, and not to tables of
+     * the template outside the page content (e.g. sidebar).
      */
     addToAllTables: function () {
-        jQuery('div.dokuwiki table.inline').each(function () {
+        jQuery('div.dokuwiki div.page table.inline').each(function () {
             var $table = jQuery(this);
             if ($table.closest('div.searchtable, div.nosearchtable').length) {
                 return;

@@ -60,7 +60,7 @@ Combined with the [sortablejs plugin](https://www.dokuwiki.org/plugin:sortablejs
 |-------------|---------|---------------------------------------------------------------------------------|
 | `multiword` | off     | on: a row must contain all words of the input, in any order and cell; `"quoted text"` is one phrase. Off: the input is one phrase, like in former versions |
 | `showcount` | on      | show the number of found rows next to the field while filtering                |
-| `alltables` | off     | every table gets a filter field, not only tables in `<searchtable>`; exclude tables with `<nosearchtable>` |
+| `alltables` | off     | every table in the page content gets a filter field (not in the sidebar), not only tables in `<searchtable>`; exclude tables with `<nosearchtable>` |
 
 ## Compatibility
 
