@@ -1,81 +1,166 @@
 <?php
+
 /**
- * SearchTablejs: Javascript for Searchable table
+ * DokuWiki Plugin searchtablejs (Syntax Component)
  *
- * @license    GPL 2 (http://www.gnu.org/licenses/gpl.html)
- * @author     Robert Henjes
- * version 0.1 Initial version copied from sortablejs plugin
+ * <searchtable [class]> ... </searchtable> adds a filter field above the tables inside,
+ * the filtering is done by script.js.
+ *
+ * @license GPL 3 (https://www.gnu.org/licenses/gpl-3.0.html)
+ * @author  Robert Henjes
  */
-// must be run within Dokuwiki
-if (!defined('DOKU_INC')) die();
-if (!defined('DOKU_PLUGIN')) define('DOKU_PLUGIN', DOKU_INC.'lib/plugins/');
 
-class syntax_plugin_searchtablejs extends DokuWiki_Syntax_Plugin {
+use dokuwiki\Extension\SyntaxPlugin;
 
-  function getInfo(){
-    return array(
-      'author' => 'Robert Henjes',
-      'email'  => 'dokuwiki@rhenjes.de',
-      'date'   => '2010-10-22',
-      'name'   => 'Searchable javascript',
-      'desc'   => 'Add <searchtable>  and </searchtable> around your table.',
-      'url'    => 'http://github.com/xdreamer/searchtablejs/',
-    );
-  }
-  function getType() { return 'container';}
-  function getPType(){ return 'normal';}
-  function getSort() { return 999; }
-  
-  //Fix compatibility with edittable 
-  function getAllowedTypes() {return array('container','formatting','substition');}
+class syntax_plugin_searchtablejs extends SyntaxPlugin
+{
+    /** @inheritdoc */
+    public function getType()
+    {
+        return 'container';
+    }
 
-  function connectTo($mode) {
-    $this->Lexer->addEntryPattern('<searchtable[^>]*>(?=.*?\x3C/searchtable\x3E)',$mode,'plugin_searchtablejs');
-  }
-  function postConnect() {
-    $this->Lexer->addExitPattern('</searchtable>','plugin_searchtablejs');
-  }
-  function handle($match, $state, $pos, Doku_Handler $handler){
+    /**
+     * The container is a <div>, it must not be inside a paragraph
+     *
+     * @inheritdoc
+     */
+    public function getPType()
+    {
+        return 'block';
+    }
 
-    switch ($state) {
-      case DOKU_LEXER_ENTER :
-        $match = substr($match,12,-1);
-        $match=trim($match);
-        $scl="";
-        if (strlen($match)>0) {
-          $scl=" search$match";
+    /** @inheritdoc */
+    public function getSort()
+    {
+        return 999;
+    }
+
+    /**
+     * Tables, lists, formatting and links inside the container are parsed by DokuWiki
+     * (compatibility with the edittable plugin)
+     *
+     * @inheritdoc
+     */
+    public function getAllowedTypes()
+    {
+        return ['container', 'formatting', 'substition'];
+    }
+
+    /** @inheritdoc */
+    public function connectTo($mode)
+    {
+        $this->Lexer->addEntryPattern('<searchtable[^>]*>(?=.*?</searchtable>)', $mode, $this->getMode());
+    }
+
+    /** @inheritdoc */
+    public function postConnect()
+    {
+        $this->Lexer->addExitPattern('</searchtable>', $this->getMode());
+    }
+
+    /**
+     * The format of the data is kept from former versions (cached instructions)
+     *
+     * - enter: [state, ' search<text>'] the text after the tag name is added as class 'search<text>'
+     * - unmatched: [state, wiki text, position in the page]
+     * - exit: [state, '']
+     *
+     * @inheritdoc
+     */
+    public function handle($match, $state, $pos, Doku_Handler $handler)
+    {
+        switch ($state) {
+            case DOKU_LEXER_ENTER:
+                $class = preg_match('/^<searchtable([^>]*)>$/', $match, $m) ? trim($m[1]) : '';
+                return [$state, $class === '' ? '' : ' search' . $class];
+            case DOKU_LEXER_UNMATCHED:
+                return [$state, $match, $pos];
+            case DOKU_LEXER_EXIT:
+                return [$state, ''];
         }
-        return array($state, $scl);
-        break;
-      case DOKU_LEXER_UNMATCHED :
-        return array($state, $match);
-        break;
-      case DOKU_LEXER_EXIT :
-        return array($state, "");
-        break;
+        return [];
     }
-    return array();
-  }
 
-  function render($mode, Doku_Renderer $renderer, $data) {
-    list($state,$match) = $data;
-    if ($mode == 'xhtml'){
-      switch ($state) {
-        case DOKU_LEXER_ENTER :
-          $id = mt_rand();
-          $renderer->doc .= '<div class="searchtable'.$match.'" id="'.$id.'">';
-          $renderer->doc .= 'Filter: <form class="searchtable" onsubmit="return false;"><input class="searchtable" name="filtertable" onkeyup="searchtable.filterall(this, \''.$id.'\')" type="text"></form>';
-          break;
-        case DOKU_LEXER_UNMATCHED :
-          $renderer->doc .= p_render('xhtml',p_get_instructions($match),$info);
-          break;
-        case DOKU_LEXER_EXIT :
-          $renderer->doc .=  '</div>';
-          break;
-      }
-      return true;
+    /** @inheritdoc */
+    public function render($format, Doku_Renderer $renderer, $data)
+    {
+        if (empty($data)) {
+            return false;
+        }
+        [$state, $match] = $data;
+
+        if ($state === DOKU_LEXER_UNMATCHED) {
+            $this->renderWikiText($renderer, $match, $data[2] ?? 0);
+            return true;
+        }
+        if ($format !== 'xhtml') {
+            return false;
+        }
+
+        if ($state === DOKU_LEXER_ENTER) {
+            $renderer->doc .= $this->openContainer($match);
+        } elseif ($state === DOKU_LEXER_EXIT) {
+            $renderer->doc .= '</div>' . DOKU_LF;
+        }
+        return true;
     }
-    return false;
-  }
+
+    /**
+     * Returns the opening tag of the container and the filter field
+     *
+     * @param string $class ' search<text>' or ''
+     * @return string HTML
+     */
+    protected function openContainer($class)
+    {
+        return '<div class="searchtable' . hsc($class) . '">' . DOKU_LF
+            . '<form class="searchtable"><label>' . hsc($this->getLang('filter')) . ' '
+            . '<input class="searchtable" name="filtertable" type="text" autocomplete="off">'
+            . '</label></form>' . DOKU_LF;
+    }
+
+    /**
+     * Renders wiki text inside the container that the lexer does not parse in this mode
+     *
+     * E.g. headings and code blocks: they are rendered like in former versions, but with the
+     * current renderer, so headings are part of the table of contents, links are found by the
+     * metadata renderer (backlinks) and the text is part of other output formats.
+     *
+     * @param Doku_Renderer $renderer
+     * @param string $text wiki text
+     * @param int $pos position of the text in the page
+     * @return void
+     */
+    protected function renderWikiText(Doku_Renderer $renderer, $text, $pos)
+    {
+        if (trim($text) === '') {
+            return;
+        }
+
+        foreach (p_get_instructions($text) as $instruction) {
+            [$method, $args] = $instruction;
+            if ($method === 'document_start' || $method === 'document_end' || !method_exists($renderer, $method)) {
+                continue;
+            }
+            if ($method === 'header') {
+                // position of the heading in the page, for section editing
+                // (both positions count the line break that the parser adds in front of the text)
+                $args[2] += $pos - 1;
+            }
+            call_user_func_array([$renderer, $method], $args ?: []);
+        }
+    }
+
+    /**
+     * Returns the name of the lexer mode of this component: plugin_<plugin>[_<component>]
+     *
+     * Not built with getPluginComponent(), it causes a PHP warning on DokuWiki "Igor".
+     *
+     * @return string
+     */
+    protected function getMode()
+    {
+        return 'plugin_' . substr(static::class, strlen('syntax_plugin_'));
+    }
 }
-?>
